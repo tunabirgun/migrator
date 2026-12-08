@@ -180,4 +180,4 @@ Obtain and integrate the migration bundle at PATH. Its fingerprint is FP.
 
 For a sessions bundle, add its path and fingerprint in the same way.
 
-End of file: migrator 1.0.0, references/create.md, 183 lines.
+End of file: migrator 1.1.0, references/create.md, 183 lines.

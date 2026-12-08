@@ -19,6 +19,7 @@ import stat
 import sys
 import tempfile
 import urllib.parse
+import uuid
 import zipfile
 
 try:
@@ -31,7 +32,7 @@ try:
 except ImportError:  # a Python built without SQLite
     sqlite3 = None
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 FORMAT, FORMAT_VERSION = "migrator-bundle", "1.0"
 
 # Limits and names below are constants of the bundle specification.
@@ -2861,6 +2862,8 @@ def replan(receipt: dict) -> dict:
     if receipt.get("rolled_back"):
         raise Fail("this import was rolled back on %s. Run rollback with --purge-staging to clear the staging folder, "
                    "then plan and apply the bundle again" % receipt["rolled_back"])
+    if not receipt.get("inputs"):
+        raise Fail("this receipt records converted sessions only; it has no bundle behind it")
     plan = make_plan(receipt["inputs"])
     if plan["fingerprint"] != receipt["bundle"]["fingerprint"]:
         raise Fail("the bundle behind this receipt has changed")
@@ -3363,6 +3366,237 @@ def cmd_transcript(args):
             say("  %s: %s" % (row[0], row[2]))
 
 
+# -------------------------------------------------------------------- sessions
+
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
+SESSION_NAMESPACE = uuid.UUID("6f0b1c52-7d0e-5a43-9c1b-2f6f0a1d9e77")  # fixed, so that a repeated conversion names the same session
+SESSION_NOTE = ("[Session converted by migrator %s from %s. Tool calls and tool results appear below as text records, and reasoning "
+                "blocks were not carried; the archived copy of the source is the complete record. This note is not part of the "
+                "original conversation.]")
+
+
+def whole_text(text: str) -> str:
+    """Join surrogate pairs and replace lone surrogates, so that the text can be written as UTF-8."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def moment(value):
+    """A time value of a message as an aware datetime, or None."""
+    when = None
+    try:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+            when = datetime.datetime.fromtimestamp(value / 1000 if value > 1e11 else value, datetime.timezone.utc)
+        elif isinstance(value, str):
+            when = datetime.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            when = when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
+    # Years outside this range are not times of a conversation, and date arithmetic near the limits of the type fails.
+    return when if when and 1971 <= when.year <= 2200 else None
+
+
+def is_native_session(doc) -> bool:
+    return isinstance(doc, list) and any(
+        isinstance(r, dict) and r.get("type") in ("user", "assistant") and "sessionId" in r and "uuid" in r for r in doc)
+
+
+def session_turns(conv):
+    """Return (turns, title, left). A turn is [role, blocks, time] with role user or assistant and blocks in the Messages format.
+
+    Nothing is cut. left counts what a converted session cannot hold validly and that stays in the source only.
+    """
+    turns, left = [], {"reasoning": 0, "attachment": 0}
+
+    def blocks_of(part, role, out):
+        if isinstance(part, str):
+            out.append(part)
+        elif isinstance(part, list):
+            for sub in part:
+                blocks_of(sub, role, out)
+        elif isinstance(part, dict):
+            kind = one_line(part.get("type") or part.get("content_type") or "", 40)
+            source = part.get("source")
+            if kind in ("thinking", "redacted_thinking", "reasoning"):
+                left["reasoning"] += 1
+            elif kind in CALL_KINDS:
+                out.append("\n".join(["[Record of a tool call in the original session: %s]" % one_line(part.get("name") or "unnamed", 80)]
+                                     + fence(flat_text(part.get("input", part.get("arguments", {}))))))
+            elif kind in RESULT_KINDS:
+                out.append("\n".join(["[Record of a tool result in the original session]"]
+                                     + fence(flat_text(part.get("content", part.get("output", ""))))))
+            elif isinstance(part.get("text"), str):
+                out.append(part["text"])
+            elif "parts" in part:
+                blocks_of(part["parts"], role, out)
+            elif (kind == "image" and role == "user" and isinstance(source, dict) and source.get("type") == "base64"
+                  and source.get("media_type") in IMAGE_TYPES and isinstance(source.get("data"), str) and source["data"].isascii()):
+                out.append({"type": "image", "source": {key: source[key] for key in ("type", "media_type", "data")}})
+            elif kind in ("image", "image_url", "input_image", "document", "file", "input_file", "audio"):
+                left["attachment"] += 1
+                out.append("[%s attachment of the original session; it is in the archived copy]" % kind)
+            elif part:
+                out.append("\n".join(fence(flat_text(part))))
+        elif part is not None:
+            out.append(flat_text(part))
+
+    for label, body, envelope in messages_in(conv):
+        role, found = "assistant" if label == "Assistant" else "user", []
+        content = next((body[k] for k in TEXT_KEYS if body.get(k) not in (None, "", [], {})), None)
+        blocks_of(content, role, found)
+        for call in (body.get("tool_calls") if isinstance(body.get("tool_calls"), list) else []):
+            if isinstance(call, dict):
+                call = call.get("function") if isinstance(call.get("function"), dict) else call
+                blocks_of({"type": "tool_call", "name": call.get("name"), "input": call.get("arguments", call.get("input", {}))}, role, found)
+        blocks = [{"type": "text", "text": whole_text(b)} if isinstance(b, str) else b for b in found if not isinstance(b, str) or b.strip()]
+        if not blocks:
+            continue
+        if label not in ("User", "Assistant"):
+            blocks.insert(0, {"type": "text", "text": "[%s message in the original session]" % label})
+        when = moment(next((d[k] for d in (envelope, body) for k in TIME_KEYS if d.get(k)), None))
+        if turns and turns[-1][0] == role:
+            turns[-1][1].extend(blocks)
+        else:
+            turns.append([role, blocks, when])
+    title = next((flat(conv[k].strip().splitlines()[0])[:120] for k in TITLE_KEYS
+                  if isinstance(conv, dict) and isinstance(conv.get(k), str) and conv[k].strip()), "")
+    return turns, title, left
+
+
+def session_file(turns, title: str, session_id: str, cwd: str, source: str, started) -> bytes:
+    """The lines of a Claude Code session file: one entry per turn, chained by parentUuid, then the title."""
+    note = {"type": "text", "text": SESSION_NOTE % (__version__, flat(source))}
+    cwd = whole_text(cwd)
+    first = next((b["text"] for role, blocks, _ in turns if role == "user" for b in blocks if b["type"] == "text"), "")
+    turns = [[role, list(blocks), when] for role, blocks, when in turns]
+    if turns[0][0] == "user":
+        turns[0][1].insert(0, note)
+    else:
+        turns.insert(0, ["user", [note], None])
+    lines, parent, clock = [], None, None
+    for n, (role, blocks, when) in enumerate(turns):
+        # Times of the source are kept where they run forward; a turn without one follows the turn before it.
+        later = clock + datetime.timedelta(milliseconds=1) if clock else next((t for _, _, t in turns if t), started)
+        clock = when if when and when >= later else later
+        ident = str(uuid.uuid5(SESSION_NAMESPACE, "%s/%d" % (session_id, n)))
+        message = {"role": "user", "content": blocks} if role == "user" else {
+            "id": "msg_" + uuid.uuid5(SESSION_NAMESPACE, ident).hex[:24], "type": "message", "role": "assistant", "model": "<synthetic>",
+            "content": blocks, "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 0, "output_tokens": 0}}
+        lines.append({"parentUuid": parent, "isSidechain": False, "userType": "external", "cwd": cwd, "sessionId": session_id,
+                      "type": role, "message": message, "uuid": ident,
+                      "timestamp": clock.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (clock.microsecond // 1000)})
+        parent = ident
+    lines.append({"type": "custom-title", "customTitle": one_line(whole_text(title or first) or "Converted session", 120), "sessionId": session_id})
+    return "".join(json.dumps(line, ensure_ascii=False) + "\n" for line in lines).encode("utf-8")
+
+
+def cmd_sessions(args):
+    adapters = load_adapters(args.adapters)
+    receipt = load_receipt(args.receipt) if args.receipt else None
+    if receipt and receipt.get("rolled_back"):
+        raise Fail("this import was rolled back on %s; plan and apply the bundle again first" % receipt["rolled_back"])
+    target_id = receipt["target"] if receipt else args.target
+    if target_id not in adapters:
+        raise Fail("unknown target %r" % target_id)
+    target = adapters[target_id]
+    spec = target.get("sessions")
+    if not spec or spec.get("format") != "claude-code-jsonl":
+        raise Fail("no converter writes sessions that %s can resume; use the transcript command and load a view as context" % target["name"])
+    override = pairs(args.root, "--root").get(spec["root"])
+    root = override and expand(override) or (receipt["roots"].get(spec["root"]) if receipt and isinstance(receipt.get("roots"), dict) else None) \
+        or resolve_root(next(r for r in target["roots"] if r["id"] == spec["root"]))[0]
+    project = os.path.realpath(expand(args.project))
+    if not os.path.isdir(lp(project)) or is_link(expand(args.project)):
+        raise Fail("--project must be an existing folder: %s" % args.project)
+    key = re.sub(r"[^A-Za-z0-9]", "-", project)
+    if len(key) > spec.get("key_max", 200):
+        raise Fail("the path of the project folder is too long for a session folder name: %s" % project)
+    inputs = [expand(p) for p in args.inputs]
+    if not inputs and receipt:
+        inputs = [os.path.join(receipt["staging"], "archive")]
+    if not inputs:
+        raise Fail("name the files or folders that hold the conversations, or pass --receipt to read the archived sessions of an import")
+    files = []
+    for path in inputs:
+        if is_link(path) or not os.path.exists(lp(path)):
+            raise Fail("not found, or a link: %s" % path)
+        files += list(tree_files(path)) if os.path.isdir(lp(path)) else [(os.path.basename(path), path)]
+    record = receipt or {"tool": {"name": "migrator", "version": __version__}, "created": now_utc(), "inputs": None, "bundle": None,
+                         "target": target_id, "roots": {spec["root"]: root}, "staging": None, "written": [], "dirs": [],
+                         "skipped": [], "enable": {}, "promoted": []}
+    record_path = args.receipt or os.path.join(os.path.expanduser("~"), ".migrator", "sessions", now_utc().replace(":", "") + ".json")
+    if not receipt:
+        record["staging"] = os.path.dirname(record_path)
+    rows, todo, queued, started = [], [], set(), datetime.datetime.now(datetime.timezone.utc)
+    for rel, full in files:
+        try:
+            with open(lp(full), "rb") as fh:
+                is_db = fh.read(16) == SQLITE_MAGIC
+                fh.seek(0)
+                digest = hash_stream(fh)[0]
+            if not is_db and os.path.splitext(rel)[1].lower() not in (".json", ".jsonl", ".ndjson"):
+                continue
+            for label, doc in read_source(full, is_db):
+                where = rel + (", table " + label if label else "")
+                if is_native_session(doc):
+                    rows.append([where, "", "", "already a session of this format: place it with plan --place-sessions and a project map"])
+                    continue
+                for index, conv in enumerate(split_sessions(doc), 1):
+                    turns, title, left = session_turns(conv)
+                    if not turns:
+                        continue
+                    session_id = str(uuid.uuid5(SESSION_NAMESPACE, "%s/%s/%d/%s" % (digest, label, index, key)))
+                    dest = confine(root, safe_parts(spec["dir"]) + [key, session_id + ".jsonl"])
+                    data = session_file(turns, title, session_id, project, whole_text(where), started)
+                    notes = ["%d %s block(s) stay in the source only" % (n, name) for name, n in sorted(left.items()) if n]
+                    if INVISIBLE_BLOCK.search(data.decode("utf-8")):
+                        status = "refused: blocking invisible characters in its text"
+                    elif os.path.exists(lp(dest)):
+                        status = "already converted"
+                    elif dest in queued:
+                        status = "same conversation as an earlier source; written once"
+                    else:
+                        status = "; ".join(["to convert"] + notes)
+                        queued.add(dest)
+                        todo.append((dest, data, whole_text(where), whole_text(title)))
+                    rows.append([where, len(turns), session_id, status])
+        except Fail as exc:
+            rows.append([rel, "", "", "not read: %s" % exc])
+        except RecursionError:
+            rows.append([rel, "", "", "not read: nested more deeply than this Python can follow"])
+        except OSError as exc:
+            rows.append([rel, "", "", "not read: %s" % (exc.strerror or type(exc).__name__)])
+        except (ValueError, OverflowError) as exc:
+            rows.append([rel, "", "", "not read: %s" % type(exc).__name__])
+    for line in table(["Source", "Turns", "Session id", "Status"], [[flat(c) for c in row] for row in rows]) if rows else []:
+        say(line)
+    if not todo:
+        say("no conversation to convert was found" if not any(r[2] for r in rows) else "nothing new to convert")
+        return
+    if not args.confirm:
+        say("%d session(s) would be written for the project %s; nothing was written. Pass --confirm after the user has agreed" % (len(todo), project))
+        return
+    before, made = len(record["written"]), len(record["dirs"])
+    try:
+        for dest, data, where, title in todo:
+            write_tracked(dest, data, record, hashlib.sha256(data).hexdigest(), item=None, op="session", active=True, source=where, title=title)
+        if receipt:
+            # The receipt of the import is replaced in one step, so a failed write cannot leave it cut short.
+            with open(lp(record_path + ".new"), "wb") as fh:
+                fh.write(dump_json(record))
+            os.replace(lp(record_path + ".new"), lp(record_path))
+        else:
+            write_new(record_path, dump_json(record))
+    except BaseException as exc:
+        try:
+            undo(dict(record, written=record["written"][before:], dirs=record["dirs"][made:]))
+        except OSError:
+            say("some of the new session files could not be removed again; they are listed above as to convert")
+        raise exc if isinstance(exc, Fail) or not isinstance(exc, Exception) else Fail("sessions stopped, nothing was kept: %s" % exc)
+    say("%d session(s) written to %s" % (len(todo), os.path.dirname(todo[0][0])))
+    say("continue one with: %s (run it in %s)" % (spec.get("resume", "the resume command of the target"), project))
+    say("rollback removes them: rollback --receipt %s --confirm" % record_path)
+
+
 # ----------------------------------------------------------------- chat export
 
 CHAT_SECTIONS = [("instructions", "Standing instructions"), ("rules", "Standing instructions"),
@@ -3596,6 +3830,13 @@ def build_parser():
     p.add_argument("inputs", nargs="+", metavar="PATH")
     p.add_argument("--out", required=True, metavar="DIR")
     p.add_argument("--tool-cap", type=int, default=2000, metavar="N", help="characters kept per tool input or output (0: all)")
+    p = command("sessions", cmd_sessions, "Write conversations (JSON, JSON Lines, SQLite) as sessions that the target harness can resume.")
+    p.add_argument("inputs", nargs="*", metavar="PATH", help="conversation files or folders (default: the archived sessions of --receipt)")
+    p.add_argument("--receipt", metavar="FILE", help="receipt of an applied import; the new sessions are recorded in it")
+    p.add_argument("--target", default="claude-code", metavar="ID", help="target harness when no receipt is given (default: claude-code)")
+    p.add_argument("--root", action="append", metavar="ID=PATH")
+    p.add_argument("--project", required=True, metavar="DIR", help="the folder in which the sessions will be resumed")
+    p.add_argument("--confirm", action="store_true", help="write the sessions; without it the command only lists them")
     p = command("chat", cmd_chat, "Write the text items of a bundle as notes to paste into a chat-only assistant.")
     p.add_argument("--bundle", required=True)
     p.add_argument("--fingerprint", required=True, metavar="FP")

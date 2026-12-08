@@ -144,7 +144,18 @@ Do not edit harness configuration files to finish any of these.
 
 ## 8. Sessions bundle
 
-Verify, plan and apply the sessions bundle separately, with its own fingerprint and plan file. Sessions are archived in `STAGING/archive/`. `--place-sessions` puts transcripts where the target can resume them, only when the target is `claude-code`, the source was Claude Code, the project is mapped, the folder name derived from the mapped path has at most 200 characters, and the item is neither runnable nor flagged for blocking invisible characters; otherwise, and always for `codex` and `generic`, sessions are archived. Prompt history and attachments are always archived. Placed transcripts keep their text; the adapter notes that reasoning blocks recorded under another account are dropped by the service. The `claude-code` adapter gives the resume command as `claude --resume <session-id>` or the absolute path of the `.jsonl` file; MANUAL.md repeats it when sessions are archived.
+Verify, plan and apply the sessions bundle separately, with its own fingerprint and plan file. Ask the user whether they want to continue the sessions on the target; if yes and both sides are Claude Code, pass `--place-sessions` and map every project whose sessions they want (step 4; the `project_key` of a session is the name of its folder under `projects/`, as printed in the plan). Sessions are otherwise archived in `STAGING/archive/`. `--place-sessions` puts transcripts where the target can resume them, only when the target is `claude-code`, the source was Claude Code, the project is mapped, the folder name derived from the mapped path has at most 200 characters, and the item is neither runnable nor flagged for blocking invisible characters; otherwise, and always for `codex` and `generic`, sessions are archived. Prompt history and attachments are always archived. Placed transcripts keep their text; the adapter notes that reasoning blocks recorded under another account are dropped by the service. The `claude-code` adapter gives the resume command as `claude --resume <session-id>` or the absolute path of the `.jsonl` file; MANUAL.md repeats it when sessions are archived.
+
+A placed transcript is the source file byte for byte, including the files of its subagents, so the session continues with its full record. The paths recorded inside it are those of the source computer; Claude Code resumes it in the mapped folder regardless.
+
+Sessions that come from another application (Claude Science, an export of a chat product, another harness) are written as Claude Code sessions by the `sessions` command, when the target is `claude-code`. Ask the user for the project folder in which they want to continue, list, and write after they agree:
+
+```text
+python -I scripts/migrator.py sessions --receipt STAGING/receipt.json --project PROJECT-DIR
+python -I scripts/migrator.py sessions --receipt STAGING/receipt.json --project PROJECT-DIR --confirm
+```
+
+It reads the archived copies (or the files and folders named as arguments), writes one new session file per recognised conversation, and prints source, turns, session id and status for each. Text, order and times are kept, and tool calls and results become uncut text records. Reasoning blocks and attachments stored outside the messages are not carried and are counted in the status; the archived copy stays the complete record. A file that already is a Claude Code session is not converted: place it with the project map. The written sessions are recorded in the receipt and removed by `rollback` unless they were continued. `claude-science.md` describes the result in detail. For `codex` and `generic` targets no converter exists; use the views below as context.
 
 Render archived transcripts as readable Markdown:
 
@@ -176,4 +187,4 @@ which also removes the staging copies and the receipt. Then run `plan` and `appl
 
 Report the mode and tier; each bundle with its fingerprint and the result of `verify --gate`; counts per operation; what was enabled, promoted or rolled back; every open item from MANUAL.md; probe results; checks that could not be run; and the paths of the receipt and `STAGING`.
 
-End of file: migrator 1.0.0, references/integrate.md, 179 lines.
+End of file: migrator 1.1.0, references/integrate.md, 190 lines.

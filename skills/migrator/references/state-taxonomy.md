@@ -135,7 +135,7 @@ Causes of `hold` or of a downgrade from `create`:
 
 Project map keys: one JSON object, with text values, from a source project (root id such as `project:1`, folder name, recorded path, or the `project_key`) to an existing target folder that is not a link.
 
-Session placement (`create`) needs all of: `--place-sessions`, a target with a `sessions` entry (Claude Code only), item category `session` with a `rel`, source session format equal to the target's, no blocking characters, not executable, and a project found for the item. The file goes to `projects/KEY/REL` under the Claude Code home, where KEY is the target project path with every non-alphanumeric character replaced by a hyphen (at most 200 characters; a longer key sends the session to `archive`). Otherwise `archive`.
+Session placement (`create`) needs all of: `--place-sessions`, a target with a `sessions` entry (Claude Code only), item category `session` with a `rel`, source session format equal to the target's, no blocking characters, not executable, and a project found for the item. The file goes to `projects/KEY/REL` under the Claude Code home, where KEY is the target project path with every non-alphanumeric character replaced by a hyphen (at most 200 characters; a longer key sends the session to `archive`). Otherwise `archive`. An archived conversation in another format becomes a resumable session only through the `sessions` command, which writes a new file from its messages and leaves the archived copy unchanged (`integrate.md` step 8).
 
 When source and target are the same harness id, no conversion runs: commands stay commands, agents are not converted, no frontmatter or import notes are made, and an imported file keeps its relative path under the same root only when its extension is `.md`, `.markdown` or `.txt`, no rule of the target adapter matches its path or any of its parent folders, and nothing marks it as able to run. Any other imported file is held with the reason `imported by X; put it where that import points, or edit the import`. Codex to Codex therefore holds prompt files, which a foreign source would turn into skills.
 
@@ -180,4 +180,4 @@ When source and target are the same harness id, no conversion runs: commands sta
 
 Claude Science has no `places` entry and cannot be a target. Its sessions are `archive`, its settings file and rebuilt environments are `hold`.
 
-End of file: migrator 1.0.0, references/state-taxonomy.md, 183 lines.
+End of file: migrator 1.1.0, references/state-taxonomy.md, 183 lines.

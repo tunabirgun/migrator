@@ -202,4 +202,4 @@ python -I scripts/migrator.py inventory --adapters DIR --harness ID --out INVENT
 6. Read the counts and the list. Every file must land in the category you intended; anything listed as needing a decision lacks a rule. Edit the rules and repeat from step 5 with a new `--out`, because outputs are never overwritten.
 7. For a target, pack a sample (`bundle-format.md`) and run `plan --target ID` with `--staging` in the isolated folder; check every operation and destination in the plan before using the adapter on real state.
 
-End of file: migrator 1.0.0, references/adapter-schema.md, 205 lines.
+End of file: migrator 1.1.0, references/adapter-schema.md, 205 lines.

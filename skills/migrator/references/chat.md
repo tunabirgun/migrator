@@ -120,4 +120,4 @@ It prints `core bundle: OUT/NAME-core.zip` and its fingerprint. Rejections are e
 
 Without Python on the target host, the receiving assistant reads `MIGRATION.md` as data and follows steps 4 to 6 of part A: it lists what it would adopt and stores nothing without the user's yes per item.
 
-End of file: migrator 1.0.0, references/chat.md, 123 lines.
+End of file: migrator 1.1.0, references/chat.md, 123 lines.

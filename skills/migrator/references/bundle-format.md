@@ -30,7 +30,7 @@ NAME-core.zip
 | File | Content |
 |---|---|
 | `bagit.txt` | Exactly `BagIt-Version: 1.0` and `Tag-File-Character-Encoding: UTF-8`. The reader converts CR and CRLF to LF, then requires equality, so extra lines are refused. |
-| `bag-info.txt` | `Bagging-Date` (date of `created`), `Payload-Oxum` (total bytes of the unique objects, a dot, their count), `Bag-Software-Agent` (`migrator 1.0.0`), `External-Description` (`Assistant state migration bundle (core)` or `(sessions)`). The reader hashes it but does not parse it and does not compare `Payload-Oxum`. |
+| `bag-info.txt` | `Bagging-Date` (date of `created`), `Payload-Oxum` (total bytes of the unique objects, a dot, their count), `Bag-Software-Agent` (`migrator VERSION`), `External-Description` (`Assistant state migration bundle (core)` or `(sessions)`). The reader hashes it but does not parse it and does not compare `Payload-Oxum`. |
 | `bundle.json` | The ledger, described below. UTF-8 JSON, sorted keys, one-space indent. |
 | `COVERAGE.md` | Report: items by category and disposition, items needing action on the target, excluded items, flags (invisible characters, executable content and suspicious-text), accepted findings, warnings, limits. Regenerated from the ledger; never parsed. |
 | `REDACTIONS.md` | Report: one row per removed value (item, origin, location, kind, action). States that no value, prefix or hash of a removed value is stored. Never parsed. |
@@ -161,4 +161,4 @@ The structure above (declaration file, payload under `data/`, payload manifests,
 - The ledger, its validation, the limits and the junk-name list.
 - The fingerprint.
 
-End of file: migrator 1.0.0, references/bundle-format.md, 164 lines.
+End of file: migrator 1.1.0, references/bundle-format.md, 164 lines.

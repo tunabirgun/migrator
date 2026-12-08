@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: The full procedure needs a shell and Python 3.9 or later (standard library only, no network). Chat products without a shell use the manual procedure in references/chat.md.
 metadata:
   author: Tuna Birgun
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Migrator
@@ -71,6 +71,7 @@ python -I <skill folder>/scripts/migrator.py <command> [options]
 | `promote` | target | Make approved elicited notes visible to the target; needs `--confirm` | one new skill; updates the receipt |
 | `rollback` | target | Remove what `apply`, `enable` and `promote` created, where unchanged; needs `--confirm` | removals; marks the receipt |
 | `transcript` | both | Render session files as readable Markdown | Markdown files |
+| `sessions` | target | Write conversations from another application as sessions that Claude Code resumes; lists only, unless `--confirm` is given | new session files; a record, or the updated receipt |
 | `chat` | target, chat product | Export a bundle as Markdown parts to paste into a chat product | Markdown files |
 
 Each command prints its options with `--help`; `--version` prints `migrator VERSION`. A refusal or failure prints one line starting with `migrator:` on standard error and ends with status 1; a wrong option or a Python older than 3.9 ends with status 2; a fault of the script prints one `migrator: internal error at line N ...` line and ends with status 3; success is 0.
@@ -115,4 +116,4 @@ If this skill was fetched for one task rather than installed, keep it in a tempo
 
 End each mode with a report to the user: the mode and tier, the bundle names and fingerprints, counts by disposition, every item that needs a decision or a manual step, every check that could not be run, and where the receipt and the staging folder are.
 
-End of file: migrator 1.0.0, SKILL.md, 118 lines.
+End of file: migrator 1.1.0, SKILL.md, 119 lines.

@@ -70,8 +70,18 @@ python -I scripts/migrator.py apply --plan WORK/plan-core.json --confirm
 ```
 
 Elicited records go to `quarantine`; the attached exports to `archive`; `config.toml` and `rebuilt-environments` to `hold`, because Claude Code has no counterpart for them; `env` is listed under "Recreate by hand".
-3. Plan and apply the sessions bundle the same way, with its own fingerprint and plan file. The organisation folder is archived to `STAGING/archive/ORG-ID/`, database file included. `--place-sessions` has no effect: the adapter's session format differs from Claude Code's transcript format, so nothing is placed for resume.
-4. Render readable views from the archived copies:
+3. Plan and apply the sessions bundle the same way, with its own fingerprint and plan file. The organisation folder is archived to `STAGING/archive/ORG-ID/`, database file included. `--place-sessions` has no effect: the adapter's session format differs from Claude Code's transcript format, so the plan places nothing for resume. Step 4 writes the conversations as sessions instead.
+4. Write the conversations as Claude Code sessions. Ask the user in which project folder they want to continue the work (an existing folder; sessions belong to the folder in which Claude Code is started). List first, then write after the user agrees:
+
+```text
+python -I scripts/migrator.py sessions --receipt STAGING/receipt.json --project PROJECT-DIR
+python -I scripts/migrator.py sessions --receipt STAGING/receipt.json --project PROJECT-DIR --confirm
+```
+
+The command reads the archived copies with the reader described in step 5 and writes one session file per conversation to `projects/KEY/SESSION-ID.jsonl` under the Claude Code home. It prints a table with one row per conversation: source, number of turns, session id and status. The user continues a session with `claude --resume SESSION-ID` in PROJECT-DIR, or picks it from `claude --resume`; its title is the title of the source conversation. Exported session files (`Export session`, JSON) attached on the source are in `STAGING/archive/` of the core bundle's import; run the command with that receipt too. A conversation whose rows the reader does not recognise is not listed; say so to the user and use step 5 for it.
+
+What a converted session holds: every user and assistant text in full and in order, with the times of the source; each tool call and tool result as a text record, uncut; system and tool messages labelled as such; images of user messages that are stored inline. What it does not hold: reasoning blocks, which are bound to the account and model that produced them, and attachments stored outside the message. The status column counts both, and the archived copy remains the complete record. The first entry starts with a note that states this. A conversation with blocking invisible characters is refused. Converted sessions are recorded in the receipt, and `rollback` removes those that were not continued since.
+5. Render readable views from the archived copies:
 
 ```text
 python -I scripts/migrator.py transcript STAGING/archive --out WORK/views
@@ -84,11 +94,27 @@ A file that starts with the SQLite header is copied, with its `-wal` and `-shm` 
 This reader is best effort: the app's schema is undocumented, so a database whose rows do not use those keys yields table dumps and no views. A file that starts with the SQLite header but cannot be read is listed in `INDEX.md` as `not read: cannot be read as a plain SQLite database (...)`; a database without that header, such as an encrypted one, is not opened and appears only in the closing line of `INDEX.md` that counts the files left out because they are not JSON, JSON Lines or SQLite. A JSON or JSON Lines file that holds no conversation gets the row `no conversation recognised in it`; one that cannot be parsed, an empty one and a file over 1 GiB get a `not read` row. A failure in one file does not stop the others, and the command prints each `not read` row. An input folder that contains the output folder, and an input that is a link, are refused.
 
 The `.rows.jsonl` dumps hold raw data, possibly including values the gates would flag in other files; treat them as payload and keep them out of web tools.
-5. Approve and promote the elicited records (`elicitation.md`), so that the digests become a skill Claude Code reads.
-6. To continue a session, start a new Claude Code session and ask it to read the promoted skill and the transcript view of that session. Upload no file anywhere.
+6. Approve and promote the elicited records (`elicitation.md`), so that the digests become a skill Claude Code reads.
+7. To continue a session, resume the converted session (step 4). Where no session could be written, start a new Claude Code session and ask it to read the promoted skill and the transcript view of that session. Upload no file anywhere.
+
+## Both applications on one computer
+
+When Claude Science and the Claude Code of the receiving account run on the same computer, no bundle is needed for the sessions. Quit Claude Science, then point the command at the exported session files or at the data folder:
+
+```text
+python -I scripts/migrator.py sessions EXPORT-FOLDER --project PROJECT-DIR
+python -I scripts/migrator.py sessions EXPORT-FOLDER --project PROJECT-DIR --confirm
+```
+
+The source is only read. The command writes a record to `~/.migrator/sessions/` and prints the `rollback` command that removes the sessions it created. Exported session files are the more reliable input, because the format of the local database is not documented.
+
+## From this Claude Code to the Claude Code of another account
+
+Converted sessions are ordinary Claude Code session files. They move to another account or computer like every other Claude Code session: create a bundle from Claude Code with the sessions selected (`create.md`), and integrate it with `--place-sessions` and a project map (`integrate.md` steps 4 and 8). The files arrive byte for byte.
 
 ## Limits
 
+- Session conversion was checked by resuming a converted synthetic conversation in Claude Code 2.1.330; it was not checked against data written by Claude Science, because the format of that data is not documented.
 - The adapter is documented but not tested on a live installation; its rules come from the vendor's documentation of the data folder.
 - The database engine and schema are undocumented, so the transcript views may be incomplete or empty. The archived copy keeps everything that was packed.
 - Reasoning blocks are not carried into the views; the transcript reader leaves them out and states their size. The vendor's API documentation states that thinking blocks are tied to the account that produced them; whether that applies to Claude Code sessions is an inference, not a documented statement.
@@ -107,4 +133,4 @@ The `.rows.jsonl` dumps hold raw data, possibly including values the gates would
 - https://platform.claude.com/docs/en/build-with-claude/preserved-thinking.md
 - https://platform.claude.com/docs/en/manage-claude/compliance-sessions
 
-End of file: migrator 1.0.0, references/claude-science.md, 110 lines.
+End of file: migrator 1.1.0, references/claude-science.md, 136 lines.

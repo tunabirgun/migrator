@@ -30,6 +30,8 @@ That is all. You can phrase the requests in your own words or in another languag
 
 Moving from the Claude Science desktop app: say so in step 1 ("... create a migration bundle from Claude Science"). The assistant follows `skills/migrator/references/claude-science.md`.
 
+Past sessions: say "include my sessions" in step 1 and "I want to continue my sessions" in step 3. In Claude Code they then appear under `claude --resume`. This works from Claude Science to Claude Code, and from Claude Code to the Claude Code of another account or computer, one after the other if you need both.
+
 ## What moves
 
 The contract is no silent loss: every item found on the source receives exactly one recorded outcome, and nothing is dropped without a line in the report.
@@ -40,17 +42,17 @@ The contract is no silent loss: every item found on the source receives exactly 
 | Skills and agents that can run code | Kept in a staging folder until you enable each one |
 | Hooks, MCP servers, permissions, environment and other settings | Never written into the target's configuration; delivered as text with the steps to register them yourself |
 | Memory files and notes written by a model about its own memory | Kept in quarantine until you approve them item by item |
-| Session transcripts | Carried in a separate sessions bundle as archived copies; the `transcript` command renders them as readable Markdown; placed for resuming only from Claude Code to Claude Code, for mapped projects, when `plan --place-sessions` is given |
+| Sessions | Carried in a separate sessions bundle. Claude Code to Claude Code: placed byte for byte, so you resume them with `claude --resume`. From Claude Science or another application to Claude Code: each conversation is written as a new Claude Code session that you can resume, with all text and every tool call and result; the original stays archived beside it. Other targets: archived copies plus readable Markdown views |
 | Credentials, tokens, trust decisions | Never packed; listed with what you must redo |
 | Files and settings the skill does not recognize | Reported, and packed or excluded by your decision |
 
-Some state cannot move losslessly, and the reports say so where it applies. Memory held by a provider has no file export, so it travels only as text that the model writes down and you review; its completeness cannot be proven. Reasoning blocks are bound to the model and account that produced them. Vendors declare their transcript formats internal, so a session continues on another harness by loading its record as context, not by resuming it.
+Some state cannot move losslessly, and the reports say so where it applies. Memory held by a provider has no file export, so it travels only as text that the model writes down and you review; its completeness cannot be proven. Reasoning blocks are bound to the model and account that produced them, so a session moved to another account or converted from another application continues from its visible record: messages, tool calls and tool results. Session conversion exists for Claude Code as target only; on another harness a session continues by loading its record as context.
 
 ## Supported assistants
 
 | Assistant | As source | As target | Basis |
 |---|---|---|---|
-| Claude Code | yes | yes | Automated tests on synthetic fixtures; not verified in a live installation |
+| Claude Code | yes | yes | Automated tests on synthetic fixtures; resuming a converted and a placed synthetic session was checked in Claude Code 2.1.330 |
 | Codex | yes | yes | Automated tests on synthetic fixtures; not verified in a live installation |
 | Claude Science desktop app | yes | no | Vendor documentation; not tested on a live installation |
 | Harnesses that read AGENTS.md and Agent Skills folders | yes | yes | Generic adapter based on the two specifications; not verified in a live harness |
@@ -68,7 +70,7 @@ The skill's work is done by one Python script with no dependencies outside the s
 python -I skills/migrator/scripts/migrator.py --help
 ```
 
-The commands are `adapters`, `inventory`, `pack`, `verify`, `plan`, `apply`, `enable`, `promote`, `rollback`, `transcript` and `chat`. The procedures are in `skills/migrator/references/create.md` and `skills/migrator/references/integrate.md`.
+The commands are `adapters`, `inventory`, `pack`, `verify`, `plan`, `apply`, `enable`, `promote`, `rollback`, `transcript`, `sessions` and `chat`. The procedures are in `skills/migrator/references/create.md` and `skills/migrator/references/integrate.md`.
 
 ## Safety
 
@@ -111,7 +113,7 @@ You were asked to learn the skill at this repository and then to create or to in
 1. Clone the release tag into a temporary folder outside every skill folder of any harness:
 
    ```text
-   git clone --depth 1 --branch v1.0.0 https://github.com/tunabirgun/migrator TEMPORARY-FOLDER
+   git clone --depth 1 --branch v1.1.0 https://github.com/tunabirgun/migrator TEMPORARY-FOLDER
    ```
 
 2. Without git, fetch each file of the table below from its address into a temporary folder, keeping the relative paths. Use `curl -fsSL -o FILE ADDRESS`, `Invoke-WebRequest -Uri ADDRESS -OutFile FILE`, or Python's `urllib.request`. Compare each file's line count and size with the table.
@@ -126,19 +128,19 @@ A sandbox without network access needs one approved network request for the fetc
 
 | File | Lines | Bytes | Address |
 |---|---|---|---|
-| `SKILL.md` | 118 | 9943 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/SKILL.md |
-| `references/adapter-schema.md` | 205 | 18973 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/adapter-schema.md |
-| `references/bundle-format.md` | 164 | 15477 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/bundle-format.md |
-| `references/chat.md` | 123 | 8500 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/chat.md |
-| `references/claude-science.md` | 110 | 12980 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/claude-science.md |
-| `references/create.md` | 183 | 19409 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/create.md |
-| `references/elicitation.md` | 141 | 11265 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/elicitation.md |
-| `references/integrate.md` | 179 | 17241 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/integrate.md |
-| `references/security.md` | 154 | 21626 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/security.md |
-| `references/state-taxonomy.md` | 183 | 15449 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/state-taxonomy.md |
-| `references/verification.md` | 81 | 12393 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/references/verification.md |
-| `scripts/migrator.py` | 3635 | 201727 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/scripts/migrator.py |
-| `assets/adapters/claude-code.json` | 1593 | 35039 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/assets/adapters/claude-code.json |
-| `assets/adapters/claude-science.json` | 73 | 1968 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/assets/adapters/claude-science.json |
-| `assets/adapters/codex.json` | 837 | 18821 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/assets/adapters/codex.json |
-| `assets/adapters/generic.json` | 118 | 1967 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.0.0/skills/migrator/assets/adapters/generic.json |
+| `SKILL.md` | 119 | 10146 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/SKILL.md |
+| `references/adapter-schema.md` | 205 | 18973 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/adapter-schema.md |
+| `references/bundle-format.md` | 164 | 15479 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/bundle-format.md |
+| `references/chat.md` | 123 | 8500 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/chat.md |
+| `references/claude-science.md` | 136 | 16326 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/claude-science.md |
+| `references/create.md` | 183 | 19409 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/create.md |
+| `references/elicitation.md` | 141 | 11265 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/elicitation.md |
+| `references/integrate.md` | 190 | 19082 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/integrate.md |
+| `references/security.md` | 155 | 22109 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/security.md |
+| `references/state-taxonomy.md` | 183 | 15663 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/state-taxonomy.md |
+| `references/verification.md` | 81 | 12393 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/references/verification.md |
+| `scripts/migrator.py` | 3876 | 217144 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/scripts/migrator.py |
+| `assets/adapters/claude-code.json` | 1593 | 35039 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/assets/adapters/claude-code.json |
+| `assets/adapters/claude-science.json` | 73 | 1968 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/assets/adapters/claude-science.json |
+| `assets/adapters/codex.json` | 837 | 18821 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/assets/adapters/codex.json |
+| `assets/adapters/generic.json` | 118 | 1967 | https://raw.githubusercontent.com/tunabirgun/migrator/v1.1.0/skills/migrator/assets/adapters/generic.json |

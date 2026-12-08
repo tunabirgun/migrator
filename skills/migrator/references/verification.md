@@ -78,4 +78,4 @@ Show the user the fingerprint line, the companion line if there is one, and the 
 - Verification covers the bundle and its placement. It does not test that a converted agent, hook or MCP entry works in the target.
 - A staged configuration snippet is inert until the user registers it; the script does not check the registration.
 
-End of file: migrator 1.0.0, references/verification.md, 81 lines.
+End of file: migrator 1.1.0, references/verification.md, 81 lines.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-08)
+
+- New command `sessions`: writes conversations from another application (Claude Science exports and data folder, JSON, JSON Lines, SQLite) as session files that Claude Code resumes. Text, order and times are kept; tool calls and results become uncut text records; reasoning blocks and attachments stored outside the messages stay in the archived source and are counted. Lists only, unless `--confirm` is given; never overwrites; recorded in the receipt and removed by `rollback`.
+- A repeated conversion of the same source for the same project names the same session and writes nothing twice.
+- Documents: sessions from Claude Science to Claude Code, the route for two applications on one computer, and the onward move to the Claude Code of another account.
+- Resuming a converted session and a session placed for a second project folder was checked in Claude Code 2.1.330 with a synthetic conversation.
+
 ## 1.0.0 (2026-12-08)
 
 First version.

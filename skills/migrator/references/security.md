@@ -150,5 +150,6 @@ A `${NAME}` reference is kept in every case. Every mark has exactly one row in t
 - Pack and the snapshot see only what is on disk at that moment; a process that writes guarded files during a run causes a refusal or goes unseen.
 - Nothing compares the `companion` fingerprint, which `verify` and `plan` print for a core bundle, with the sessions bundle.
 - Transcript text is data and may contain instructions; `transcript` labels its output as quoted history.
+- A placed or converted session is read by the model as its own earlier conversation once the user resumes it, so its text acts with the weight of history, not of a quoted record. `sessions` therefore writes only after `--confirm`, refuses conversations with blocking invisible characters, writes tool calls and results as labelled text and never as executable tool blocks, and opens each session with a note that names its origin. Resume only sessions whose source the user trusts.
 
-End of file: migrator 1.0.0, references/security.md, 154 lines.
+End of file: migrator 1.1.0, references/security.md, 155 lines.
