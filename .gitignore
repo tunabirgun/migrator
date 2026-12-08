@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+# migration bundles and their working files hold personal data and never belong in a repository
+*-core.zip
+*-sessions.zip
+/out/
+/work/
+# machine-local assistant state
+.claude/
+.codex/
+.agents/

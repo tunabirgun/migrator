@@ -1,0 +1,1593 @@
+{
+ "schema": 1,
+ "id": "claude-code",
+ "name": "Claude Code",
+ "status": "tested",
+ "documentation": [
+  "https://code.claude.com/docs/en/claude-directory",
+  "https://code.claude.com/docs/en/settings",
+  "https://code.claude.com/docs/en/memory",
+  "https://code.claude.com/docs/en/sessions"
+ ],
+ "checked": "2026-12-07",
+ "roots": [
+  {
+   "id": "user",
+   "default": "~/.claude",
+   "env": [
+    "CLAUDE_CONFIG_DIR"
+   ],
+   "scope": "user",
+   "rules": "home"
+  },
+  {
+   "id": "global",
+   "default": "~/.claude.json",
+   "env": [
+    "CLAUDE_CONFIG_DIR"
+   ],
+   "env_join": ".claude.json",
+   "scope": "user",
+   "rules": "global",
+   "file": true,
+   "optional": true
+  }
+ ],
+ "managed": {
+  "win32": [
+   "C:/Program Files/ClaudeCode"
+  ],
+  "linux": [
+   "/etc/claude-code"
+  ],
+  "darwin": [
+   "/Library/Application Support/ClaudeCode"
+  ]
+ },
+ "imports": {
+  "max_depth": 4
+ },
+ "project_key": "replace-non-alnum",
+ "formats": {
+  "agent": "claude-md",
+  "mcp": "claude-json",
+  "session": "claude-code-jsonl"
+ },
+ "rules": {
+  "home": [
+   {
+    "match": "CLAUDE.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "root"
+   },
+   {
+    "match": "settings.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "settings"
+   },
+   {
+    "match": "settings.local.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "settings"
+   },
+   {
+    "match": "keybindings.json",
+    "action": "pack",
+    "category": "keybindings"
+   },
+   {
+    "match": "themes/**",
+    "action": "pack",
+    "category": "theme",
+    "strip": 1
+   },
+   {
+    "match": "rules/**",
+    "action": "pack",
+    "category": "rules",
+    "strip": 1
+   },
+   {
+    "match": "skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "strip": 2,
+    "group_depth": 2
+   },
+   {
+    "match": "commands/**",
+    "action": "pack",
+    "category": "command",
+    "strip": 1
+   },
+   {
+    "match": "output-styles/**",
+    "action": "pack",
+    "category": "output-style",
+    "strip": 1
+   },
+   {
+    "match": "agents/**",
+    "action": "pack",
+    "category": "agent",
+    "strip": 1
+   },
+   {
+    "match": "workflows/**",
+    "action": "pack",
+    "category": "workflow",
+    "strip": 1
+   },
+   {
+    "match": "agent-memory/**",
+    "action": "pack",
+    "category": "agent-memory",
+    "strip": 1
+   },
+   {
+    "match": "plans/**",
+    "action": "pack",
+    "category": "plan",
+    "strip": 1
+   },
+   {
+    "match": "projects/*/memory/**",
+    "action": "pack",
+    "category": "memory",
+    "key_depth": 2,
+    "strip": 3
+   },
+   {
+    "match": "projects/*/memory",
+    "tree": true,
+    "descend": true,
+    "action": "pack",
+    "category": "memory"
+   },
+   {
+    "match": "projects/*/*",
+    "tree": true,
+    "action": "session",
+    "category": "session",
+    "key_depth": 2,
+    "strip": 2
+   },
+   {
+    "match": "projects/*/*",
+    "action": "session",
+    "category": "session",
+    "key_depth": 2,
+    "strip": 2
+   },
+   {
+    "match": "history.jsonl",
+    "action": "session",
+    "category": "prompt-history",
+    "strip": 0
+   },
+   {
+    "match": ".credentials.json",
+    "action": "non-transferable",
+    "category": "credentials",
+    "reason": "sign-in credentials",
+    "user_action": "sign in again on the target"
+   },
+   {
+    "match": ".claude.json",
+    "action": "exclude",
+    "category": "settings",
+    "reason": "global state file inside the configuration folder: itemised under the root 'global' when CLAUDE_CONFIG_DIR makes it the active one, otherwise a stale copy"
+   },
+   {
+    "match": "plugins",
+    "tree": true,
+    "action": "non-transferable",
+    "category": "plugin-data",
+    "reason": "installed plugin copies and marketplace caches",
+    "user_action": "reinstall the plugins listed under enabledPlugins with /plugin on the target"
+   },
+   {
+    "match": "backups",
+    "tree": true,
+    "action": "exclude",
+    "category": "backup",
+    "reason": "earlier copies of the global state file kept by the application"
+   },
+   {
+    "match": "file-history",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "edit checkpoints for rewinding local sessions"
+   },
+   {
+    "match": ".git",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "version-control data of the configuration folder; clone the repository on the target instead"
+   },
+   {
+    "match": "cache",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "jobs",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "daemon",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "sessions",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "debug",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "paste-cache",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "session-env",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "shell-snapshots",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "tasks",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "uploads",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "feedback-bundles",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "todos",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "statsig",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "logs",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "stats-cache.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "remote-settings.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "policy-limits.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "policy-limits.json.stamp.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "remote-settings.json.*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "policy-limits.json.*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "daemon-auth-*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "*-cache.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".last-cleanup",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "telemetry",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   }
+  ],
+  "global": [
+   {
+    "match": ".claude.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "global"
+   }
+  ],
+  "project": [
+   {
+    "match": "CLAUDE.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "root"
+   },
+   {
+    "match": "CLAUDE.local.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "local",
+    "scope": "local"
+   },
+   {
+    "match": ".claude/CLAUDE.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "config-dir"
+   },
+   {
+    "match": ".mcp.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "mcp-json"
+   },
+   {
+    "match": ".claude/settings.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "settings"
+   },
+   {
+    "match": ".claude/settings.local.json",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "settings",
+    "scope": "local"
+   },
+   {
+    "match": ".claude/rules/**",
+    "action": "pack",
+    "category": "rules",
+    "strip": 2
+   },
+   {
+    "match": ".claude/skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "strip": 3,
+    "group_depth": 3
+   },
+   {
+    "match": ".claude/commands/**",
+    "action": "pack",
+    "category": "command",
+    "strip": 2
+   },
+   {
+    "match": ".claude/output-styles/**",
+    "action": "pack",
+    "category": "output-style",
+    "strip": 2
+   },
+   {
+    "match": ".claude/agents/**",
+    "action": "pack",
+    "category": "agent",
+    "strip": 2
+   },
+   {
+    "match": ".claude/workflows/**",
+    "action": "pack",
+    "category": "workflow",
+    "strip": 2
+   },
+   {
+    "match": ".claude/agent-memory/**",
+    "action": "pack",
+    "category": "agent-memory",
+    "strip": 2
+   },
+   {
+    "match": ".claude/worktrees",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": "**/CLAUDE.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "nested",
+    "strip": 0
+   },
+   {
+    "match": "**/CLAUDE.local.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "nested-local",
+    "scope": "local",
+    "strip": 0
+   }
+  ]
+ },
+ "project": {
+  "rules": "project",
+  "dirs": [
+   ".claude"
+  ],
+  "files": [
+   "CLAUDE.md",
+   "CLAUDE.local.md",
+   ".mcp.json"
+  ],
+  "nested": [
+   "CLAUDE.md",
+   "CLAUDE.local.md"
+  ],
+  "nested_depth": 6
+ },
+ "fields": {
+  "settings": {
+   "format": "json",
+   "keys": {
+    "$schema": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "advisorModel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "agent": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "agentPushNotifEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "allowAllClaudeAiMcps": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowClaudeInChromeWithManagedMcp": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowedAdminConsoleOrgUUIDs": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowedChannelPlugins": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowedHttpHookUrls": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowedMcpServers": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowedProviders": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowManagedHooksOnly": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowManagedMcpServersOnly": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allowManagedPermissionRulesOnly": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "alwaysThinkingEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "apiKeyHelper": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "askUserQuestionTimeout": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "appendPlugins": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "attribution": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "attributionProject": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "attributionProjectPolicy": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoCompactEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoCompactWindow": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoContinueAtUsageLimit": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoMemoryDirectory": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoMemoryEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoMode": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "autoScrollEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoUpdatesChannel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "availableModels": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "availableModelsMatch": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "awaySummaryEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "awsAuthRefresh": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "awsCredentialExport": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "axScreenReader": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "bashEditDiffEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "bashOutputMaxChars": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "blockedMarketplaces": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "browserExternalPageTools": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "channelsEnabled": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "claudeMd": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "claudeMdExcludes": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "cleanupPeriodDays": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "companyAnnouncements": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "crossSessionInbound": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "defaultShell": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "deniedMcpServers": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "deniedModels": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "desktopSessionCleanupPeriodDays": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "dialogExpiry": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableAgentView": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableAllHooks": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableArtifact": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableAutoMode": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableBrowserExternalNavigation": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableBundledSkills": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableClaudeAiConnectors": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableCommandPluginSources": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableDeepLinkRegistration": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableDesktopLocalSessions": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableDirectMcpSkills": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disabledMcpjsonServers": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableMobileSimulatorTools": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableRemoteControl": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableRemotePreviewScripts": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableSideloadFlags": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableSkillShellExecution": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "disableWindowsBashCommandSplit": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disableWorkflows": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "editorMode": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "effortLevel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "emojiCompletionEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "enableAllProjectMcpServers": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "enableArtifact": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "enabledMcpjsonServers": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "enabledPlugins": {
+     "action": "pack",
+     "category": "plugins"
+    },
+    "enableWorkflows": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "enforceAnthropicSignIn": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "enforceAvailableModels": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "env": {
+     "action": "pack",
+     "category": "environment"
+    },
+    "extraKnownMarketplaces": {
+     "action": "pack",
+     "category": "plugins"
+    },
+    "fallbackModel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "fastMode": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "fastModePerSessionOptIn": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "feedbackDrafts": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "feedbackSurveyRate": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "fileCheckpointingEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "fileSuggestion": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "footerLinksRegexes": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "forceLoginGatewayUrl": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "forceLoginMethod": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "forceLoginOrgUUID": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "forceRemoteSettingsRefresh": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "gatewayInternalNetworks": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "gcpAuthRefresh": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "hooks": {
+     "action": "pack",
+     "category": "hooks"
+    },
+    "httpHookAllowedEnvVars": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "idleCompaction": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "includeCoAuthoredBy": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "includeGitInstructions": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "inputNeededNotifEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "isolatePeerMachines": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "keybindingFlavor": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "language": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "managedMcpServers": {
+     "action": "pack",
+     "category": "mcp"
+    },
+    "managedSourcesBehavior": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "maxEffortLevel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "maxProseWidth": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "minimumVersion": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "modelOverrides": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "modelPicker": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "modelPricing": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "modelSettings": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "otelHeadersHelper": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "outputStyle": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "parentSettingsBehavior": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "permissions": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "plansDirectory": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "pluginConfigs": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "pluginSuggestionMarketplaces": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "pluginTrustMessage": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "policyHelper": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "preferredNotifChannel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "prefersReducedMotion": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "prependPlugins": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "processWrapper": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "promptCacheTtl": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "promptSuggestionEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "prUrlTemplate": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "remoteControlAtStartup": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "requiredMaximumVersion": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "requiredMinimumVersion": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "respectGitignore": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "respondToBashCommands": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "sandbox": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "showClearContextOnPlanAccept": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "showThinkingSummaries": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "showTurnDuration": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "skillListingBudgetFraction": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "skillListingMaxDescChars": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "skillOverrides": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "skipAutoPermissionPrompt": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "skipDangerousModePermissionPrompt": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "skipWebFetchPreflight": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "spellcheck": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "spinnerTipsEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "spinnerTipsOverride": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "spinnerVerbs": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "sshConfigs": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "sshHostAllowlist": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "sshHostCommands": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "statusLine": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "strictKnownMarketplaces": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "strictPluginOnlyCustomization": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "subagentPromptCacheTtl": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "switchModelsOnFlag": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "syncClaudeAiPlugins": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "syncClaudeAiSkills": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "syntaxHighlightingDisabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "taskOutputMaxChars": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "teammateMode": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "terminalProgressBarEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "terminalTitleFromRename": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "theme": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "timeFormat": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "timeZone": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "tui": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "ultracode": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "useAutoModeDuringPlan": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "verbose": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "viewMode": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "vimInsertModeRemaps": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "voice": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "voiceEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "wheelScrollAccelerationEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "workflowKeywordTriggerEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "workflowSizeGuideline": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "worktree": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "wslInheritsWindowsSettings": {
+     "action": "pack",
+     "category": "preferences"
+    }
+   }
+  },
+  "global": {
+   "format": "json",
+   "keys": {
+    "autoConnectIde": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "autoInstallIdeExtension": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "claudeInChromeDefaultEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "copyFullResponse": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "copyOnSelect": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "defaultToAgentsView": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "diffTool": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "externalEditorContext": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "leftArrowOpensAgents": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "permissionExplainerEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "prStatusFooterEnabled": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "teammateDefaultModel": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "respectGitignore": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "mcpServers": {
+     "action": "pack",
+     "category": "mcp",
+     "each": true
+    },
+    "projects": {
+     "action": "non-transferable",
+     "category": "trust",
+     "reason": "per-project trust decision and local state, bound to a path on the source machine",
+     "user_action": "open the project on the target and answer its trust prompt there",
+     "nested": {
+      "mcpServers": {
+       "action": "pack",
+       "category": "mcp",
+       "each": true,
+       "scope": "local"
+      }
+     }
+    }
+   },
+   "default": {
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state in the global state file, not a documented setting"
+   }
+  },
+  "mcp-json": {
+   "format": "json",
+   "keys": {
+    "mcpServers": {
+     "action": "pack",
+     "category": "mcp",
+     "each": true,
+     "scope": "project"
+    }
+   }
+  }
+ },
+ "places": {
+  "instructions": {
+   "user": {
+    "root": "user",
+    "names": {
+     "root": "CLAUDE.md"
+    }
+   },
+   "project": {
+    "names": {
+     "root": "CLAUDE.md",
+     "nested": "CLAUDE.md",
+     "local": "CLAUDE.local.md",
+     "nested-local": "CLAUDE.local.md",
+     "config-dir": ".claude/CLAUDE.md"
+    }
+   }
+  },
+  "rules": {
+   "user": {
+    "root": "user",
+    "dir": "rules"
+   },
+   "project": {
+    "dir": ".claude/rules"
+   }
+  },
+  "skill": {
+   "user": {
+    "root": "user",
+    "dir": "skills"
+   },
+   "project": {
+    "dir": ".claude/skills"
+   }
+  },
+  "command": {
+   "user": {
+    "root": "user",
+    "dir": "commands"
+   },
+   "project": {
+    "dir": ".claude/commands"
+   }
+  },
+  "agent": {
+   "user": {
+    "root": "user",
+    "dir": "agents",
+    "format": "claude-md",
+    "extension": ".md"
+   },
+   "project": {
+    "dir": ".claude/agents",
+    "format": "claude-md",
+    "extension": ".md"
+   }
+  },
+  "output-style": {
+   "user": {
+    "root": "user",
+    "dir": "output-styles"
+   },
+   "project": {
+    "dir": ".claude/output-styles"
+   }
+  },
+  "workflow": {
+   "user": {
+    "root": "user",
+    "dir": "workflows"
+   },
+   "project": {
+    "dir": ".claude/workflows"
+   }
+  },
+  "plan": {
+   "user": {
+    "root": "user",
+    "dir": "plans"
+   }
+  },
+  "theme": {
+   "user": {
+    "root": "user",
+    "dir": "themes"
+   }
+  },
+  "keybindings": {
+   "user": {
+    "root": "user",
+    "file": "keybindings.json"
+   }
+  }
+ },
+ "convert": {},
+ "skill_frontmatter": [
+  "name",
+  "description",
+  "when_to_use",
+  "argument-hint",
+  "arguments",
+  "disable-model-invocation",
+  "user-invocable",
+  "allowed-tools",
+  "disallowed-tools",
+  "model",
+  "effort",
+  "context",
+  "agent",
+  "background",
+  "hooks",
+  "paths",
+  "shell",
+  "metadata",
+  "license",
+  "compatibility"
+ ],
+ "hook_events": [
+  "SessionStart",
+  "Setup",
+  "UserPromptSubmit",
+  "UserPromptExpansion",
+  "PreSkillShellCommand",
+  "PreToolUse",
+  "PermissionRequest",
+  "PermissionDenied",
+  "PostToolUse",
+  "PostToolUseFailure",
+  "PostToolBatch",
+  "Notification",
+  "MessageDisplay",
+  "SubagentStart",
+  "SubagentStop",
+  "TaskCreated",
+  "TaskCompleted",
+  "Stop",
+  "StopFailure",
+  "TeammateIdle",
+  "InstructionsLoaded",
+  "ConfigChange",
+  "CwdChanged",
+  "DirectoryAdded",
+  "FileChanged",
+  "WorktreeCreate",
+  "WorktreeRemove",
+  "PreCompact",
+  "PostCompact",
+  "PreModelSwitch",
+  "PostModelSwitch",
+  "Elicitation",
+  "ElicitationResult",
+  "SessionEnd"
+ ],
+ "hook_handlers": [
+  "command",
+  "http",
+  "mcp_tool",
+  "prompt",
+  "agent"
+ ],
+ "sessions": {
+  "root": "user",
+  "dir": "projects",
+  "format": "claude-code-jsonl",
+  "key_max": 200,
+  "resume": "claude --resume <session-id> (or the absolute path of the .jsonl file)"
+ },
+ "manual": {
+  "mcp": "After review, register it yourself: claude mcp add-json <name> '<the JSON object of that server>' --scope user",
+  "hooks": "After review, merge the wanted entries into the hooks object of settings.json yourself (the /hooks screen shows the result)",
+  "permissions": "Permission and sandbox rules are not applied for you; re-enter the ones you still want in settings.json",
+  "environment": "Set the variables again in the env block of settings.json or in your shell; redacted values must be supplied again",
+  "helper-command": "It names a program that the application runs; re-create the setting by hand after review",
+  "preferences": "Set it again with /config or in settings.json if it is still wanted",
+  "plugins": "Reinstall with /plugin; the bundle carries the list, not the plugin code",
+  "endpoint": "It redirects model traffic; configure the provider or gateway yourself after review",
+  "inline-instructions": "Instruction text from a configuration key; move the wanted parts into CLAUDE.md yourself",
+  "exec-policy": "Command approval rules of the source; translate the wanted ones into permission rules by hand",
+  "settings": "Configuration of another application; kept for reference",
+  "other": "Kept as a copy; move it where you need it"
+ },
+ "notices": [
+  "Claude Code watches its skill folders, so placed skills are available without a restart.",
+  "Transcripts placed for resume keep their text; reasoning blocks recorded under another account are dropped by the service without an error."
+ ],
+ "vendor_importer": "Claude Code has its own /import for some other harnesses; compare its result with this plan before using both.",
+ "guards": {
+  "user": [
+   {
+    "path": "settings.json"
+   },
+   {
+    "path": "settings.local.json"
+   },
+   {
+    "path": "skills",
+    "dir": true
+   },
+   {
+    "path": "agents",
+    "dir": true
+   },
+   {
+    "path": "commands",
+    "dir": true
+   },
+   {
+    "path": "workflows",
+    "dir": true
+   },
+   {
+    "path": "rules",
+    "dir": true
+   },
+   {
+    "path": "output-styles",
+    "dir": true
+   },
+   {
+    "path": "hooks",
+    "dir": true
+   }
+  ],
+  "global": [
+   {
+    "pointers": [
+     "/mcpServers",
+     "/projects/*/mcpServers",
+     "/projects/*/hasTrustDialogAccepted",
+     "/projects/*/allowedTools",
+     "/projects/*/enabledMcpjsonServers"
+    ]
+   }
+  ],
+  "project": [
+   {
+    "path": ".claude/settings.json"
+   },
+   {
+    "path": ".claude/settings.local.json"
+   },
+   {
+    "path": ".mcp.json"
+   },
+   {
+    "path": ".claude/skills",
+    "dir": true
+   },
+   {
+    "path": ".claude/agents",
+    "dir": true
+   },
+   {
+    "path": ".claude/commands",
+    "dir": true
+   },
+   {
+    "path": ".claude/workflows",
+    "dir": true
+   },
+   {
+    "path": ".claude/rules",
+    "dir": true
+   },
+   {
+    "path": ".claude/output-styles",
+    "dir": true
+   }
+  ]
+ }
+}

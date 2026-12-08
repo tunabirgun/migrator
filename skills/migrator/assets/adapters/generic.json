@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "id": "generic",
+ "name": "Generic (AGENTS.md and Agent Skills folders)",
+ "status": "specification-based",
+ "documentation": [
+  "https://agentskills.io/specification",
+  "https://agentskills.io/client-implementation/adding-skills-support"
+ ],
+ "checked": "2026-12-07",
+ "roots": [
+  {
+   "id": "agents",
+   "default": "~/.agents",
+   "scope": "user",
+   "rules": "agents-home",
+   "optional": true
+  }
+ ],
+ "formats": {},
+ "rules": {
+  "agents-home": [
+   {
+    "match": "skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "group_depth": 2,
+    "strip": 2
+   }
+  ],
+  "project": [
+   {
+    "match": "AGENTS.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "root"
+   },
+   {
+    "match": ".agents/skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "group_depth": 3,
+    "strip": 3
+   },
+   {
+    "match": "**/AGENTS.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "nested",
+    "strip": 0
+   }
+  ]
+ },
+ "project": {
+  "rules": "project",
+  "dirs": [
+   ".agents"
+  ],
+  "files": [
+   "AGENTS.md"
+  ],
+  "nested": [
+   "AGENTS.md"
+  ],
+  "nested_depth": 6
+ },
+ "places": {
+  "instructions": {
+   "project": {
+    "names": {
+     "root": "AGENTS.md",
+     "nested": "AGENTS.md",
+     "config-dir": "AGENTS.md"
+    }
+   }
+  },
+  "skill": {
+   "user": {
+    "root": "agents",
+    "dir": "skills"
+   },
+   "project": {
+    "dir": ".agents/skills"
+   }
+  }
+ },
+ "convert": {
+  "command": "skill"
+ },
+ "skill_frontmatter": [
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "metadata",
+  "allowed-tools"
+ ],
+ "manual": {
+  "other": "Kept as a copy; move it where you need it"
+ },
+ "notices": [
+  "The generic target writes only AGENTS.md files and Agent Skills folders; everything else is kept in staging."
+ ],
+ "guards": {
+  "agents": [
+   {
+    "path": "skills",
+    "dir": true
+   }
+  ],
+  "project": [
+   {
+    "path": ".agents/skills",
+    "dir": true
+   }
+  ]
+ }
+}

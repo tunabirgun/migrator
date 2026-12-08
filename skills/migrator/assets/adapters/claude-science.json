@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "id": "claude-science",
+ "name": "Claude Science desktop app",
+ "status": "documented, not tested on a live installation",
+ "documentation": [
+  "https://claude.com/docs/claude-science/manage-on-devices",
+  "https://claude.com/docs/claude-science/core-concepts",
+  "https://claude.com/docs/claude-science/artifacts",
+  "https://claude.com/docs/claude-science/migration-faq"
+ ],
+ "checked": "2026-12-08",
+ "roots": [
+  {
+   "id": "data",
+   "default": "~/.claude-science",
+   "scope": "user",
+   "rules": "data"
+  }
+ ],
+ "formats": {
+  "session": "claude-science-store"
+ },
+ "notes": [
+  "Quit Claude Science before packing, so that its database is complete on disk.",
+  "This tool only reads the data folder. Never move, rename or delete files inside it; the application's documentation warns that this breaks artifact links and version history.",
+  "Each organization folder holds a local database plus files; its format is not documented. It is carried as an archived copy, and the transcript command renders what it can read."
+ ],
+ "rules": {
+  "data": [
+   {
+    "match": "orgs/*",
+    "tree": true,
+    "action": "session",
+    "category": "session",
+    "key_depth": 2,
+    "strip": 2
+   },
+   {
+    "match": "config.toml",
+    "action": "pack",
+    "category": "settings"
+   },
+   {
+    "match": "env",
+    "action": "non-transferable",
+    "category": "credentials",
+    "reason": "environment file that may hold tokens",
+    "user_action": "set the variables again where you need them"
+   },
+   {
+    "match": "rebuilt-environments",
+    "tree": true,
+    "action": "pack",
+    "category": "other"
+   },
+   {
+    "match": "bin",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "program files of the application"
+   },
+   {
+    "match": "logs",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   }
+  ]
+ }
+}

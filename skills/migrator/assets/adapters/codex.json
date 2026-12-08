@@ -1,0 +1,837 @@
+{
+ "schema": 1,
+ "id": "codex",
+ "name": "Codex",
+ "status": "tested",
+ "documentation": [
+  "https://learn.chatgpt.com/docs/config-file/config-reference",
+  "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+  "https://learn.chatgpt.com/docs/hooks",
+  "https://learn.chatgpt.com/docs/build-skills"
+ ],
+ "checked": "2026-12-07",
+ "needs_toml": true,
+ "roots": [
+  {
+   "id": "user",
+   "default": "~/.codex",
+   "env": [
+    "CODEX_HOME"
+   ],
+   "scope": "user",
+   "rules": "home"
+  },
+  {
+   "id": "agents",
+   "default": "~/.agents",
+   "scope": "user",
+   "rules": "agents-home",
+   "optional": true
+  }
+ ],
+ "managed": {
+  "win32": [
+   "%ProgramData%/OpenAI/Codex"
+  ],
+  "linux": [
+   "/etc/codex"
+  ],
+  "darwin": [
+   "/etc/codex"
+  ]
+ },
+ "formats": {
+  "agent": "codex-toml",
+  "mcp": "codex-toml",
+  "session": "codex-rollout-jsonl"
+ },
+ "rules": {
+  "home": [
+   {
+    "match": "AGENTS.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "root"
+   },
+   {
+    "match": "AGENTS.override.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "override"
+   },
+   {
+    "match": "*.config.toml",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "config"
+   },
+   {
+    "match": "config.toml",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "config"
+   },
+   {
+    "match": "hooks.json",
+    "action": "pack",
+    "category": "hooks"
+   },
+   {
+    "match": "agents/**",
+    "action": "pack",
+    "category": "agent",
+    "strip": 1
+   },
+   {
+    "match": "rules/**",
+    "action": "pack",
+    "category": "exec-policy",
+    "strip": 1
+   },
+   {
+    "match": "auth.json",
+    "action": "non-transferable",
+    "category": "credentials",
+    "reason": "sign-in credentials",
+    "user_action": "sign in again on the target"
+   },
+   {
+    "match": "skills/.system",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "skills bundled with the application"
+   },
+   {
+    "match": "skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "group_depth": 2,
+    "strip": 2
+   },
+   {
+    "match": "prompts/**",
+    "action": "pack",
+    "category": "command",
+    "strip": 1
+   },
+   {
+    "match": "memories/**",
+    "action": "pack",
+    "category": "memory",
+    "strip": 1
+   },
+   {
+    "match": "memories_v2/**",
+    "action": "pack",
+    "category": "memory",
+    "strip": 1
+   },
+   {
+    "match": "sessions",
+    "tree": true,
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "archived_sessions",
+    "tree": true,
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "history.jsonl",
+    "action": "session",
+    "category": "prompt-history",
+    "strip": 0
+   },
+   {
+    "match": "plugins",
+    "tree": true,
+    "action": "non-transferable",
+    "category": "plugin-data",
+    "reason": "installed plugin copies",
+    "user_action": "reinstall the plugins on the target"
+   },
+   {
+    "match": "log",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "state that the application rebuilds; not needed on the target"
+   },
+   {
+    "match": ".sandbox-secrets",
+    "tree": true,
+    "action": "non-transferable",
+    "category": "credentials",
+    "reason": "secrets kept for the sandbox",
+    "user_action": "let the application create them again on the target"
+   },
+   {
+    "match": "plans/**",
+    "action": "pack",
+    "category": "plan",
+    "strip": 1
+   },
+   {
+    "match": "session_index.jsonl",
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "*.sqlite",
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "*.sqlite-wal",
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "*.sqlite-shm",
+    "action": "session",
+    "category": "session",
+    "strip": 0
+   },
+   {
+    "match": "cache",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "tmp",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".tmp",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "worktrees",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".sandbox",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".sandbox-bin",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "thread-writer-locks",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "process_manager",
+    "tree": true,
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "*.lock",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "models_cache.json",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "installation_id",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".codex-provisioning-*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".codex-global-state.*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": "..codex-global-state.*",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   },
+   {
+    "match": ".sandbox_migration",
+    "action": "exclude",
+    "category": "runtime",
+    "reason": "application state (name observed in a live installation, not documented)"
+   }
+  ],
+  "agents-home": [
+   {
+    "match": "skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "group_depth": 2,
+    "strip": 2
+   }
+  ],
+  "project": [
+   {
+    "match": "AGENTS.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "root"
+   },
+   {
+    "match": "AGENTS.override.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "override"
+   },
+   {
+    "match": ".codex/config.toml",
+    "action": "itemise",
+    "category": "settings",
+    "fields": "config"
+   },
+   {
+    "match": ".codex/hooks.json",
+    "action": "pack",
+    "category": "hooks"
+   },
+   {
+    "match": ".codex/agents/**",
+    "action": "pack",
+    "category": "agent",
+    "strip": 2
+   },
+   {
+    "match": ".codex/rules/**",
+    "action": "pack",
+    "category": "exec-policy",
+    "strip": 2
+   },
+   {
+    "match": ".agents/skills/*/**",
+    "action": "pack",
+    "category": "skill",
+    "group_depth": 3,
+    "strip": 3
+   },
+   {
+    "match": "**/AGENTS.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "nested",
+    "strip": 0
+   },
+   {
+    "match": "**/AGENTS.override.md",
+    "action": "pack",
+    "category": "instructions",
+    "role": "nested-override",
+    "strip": 0
+   }
+  ]
+ },
+ "project": {
+  "rules": "project",
+  "dirs": [
+   ".codex",
+   ".agents"
+  ],
+  "files": [
+   "AGENTS.md",
+   "AGENTS.override.md"
+  ],
+  "nested": [
+   "AGENTS.md",
+   "AGENTS.override.md"
+  ],
+  "nested_depth": 6
+ },
+ "fields": {
+  "config": {
+   "format": "toml",
+   "keys": {
+    "model": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "review_model": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_provider": {
+     "action": "pack",
+     "category": "endpoint"
+    },
+    "openai_base_url": {
+     "action": "pack",
+     "category": "endpoint"
+    },
+    "model_context_window": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_auto_compact_token_limit": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_auto_compact_token_limit_scope": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_post_turn_compact_threshold_percent": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_catalog_json": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "oss_provider": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "approval_policy": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "approvals_reviewer": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allow_login_shell": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "allow_symlinked_codex_home": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "sandbox_mode": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "sandbox_workspace_write": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "windows": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "notify": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "check_for_update_on_startup": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "instructions": {
+     "action": "pack",
+     "category": "inline-instructions"
+    },
+    "developer_instructions": {
+     "action": "pack",
+     "category": "inline-instructions"
+    },
+    "log_dir": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "sqlite_home": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "compact_prompt": {
+     "action": "pack",
+     "category": "inline-instructions"
+    },
+    "experimental_compact_prompt_file": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_instructions_file": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "experimental_instructions_file": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "personality": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "service_tier": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "skills": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "apps": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "features": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "suppress_unstable_features_warning": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "hooks": {
+     "action": "pack",
+     "category": "hooks"
+    },
+    "mcp_servers": {
+     "action": "pack",
+     "category": "mcp",
+     "each": true
+    },
+    "mcp_optional_startup_grace_ms": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "mcp_oauth_credentials_store": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "mcp_oauth_callback_port": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "mcp_oauth_callback_url": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "agents": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "memories": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_providers": {
+     "action": "pack",
+     "category": "endpoint"
+    },
+    "model_reasoning_effort": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "plan_mode_reasoning_effort": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_reasoning_summary": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "model_verbosity": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "shell_environment_policy": {
+     "action": "pack",
+     "category": "environment"
+    },
+    "project_root_markers": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "project_doc_max_bytes": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "project_doc_fallback_filenames": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "history": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "tool_output_token_limit": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "thread_unload_delay_secs": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "background_terminal_max_timeout": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "file_opener": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "otel": {
+     "action": "pack",
+     "category": "helper-command"
+    },
+    "tui": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "marketplaces": {
+     "action": "pack",
+     "category": "plugins"
+    },
+    "plugins": {
+     "action": "pack",
+     "category": "plugins"
+    },
+    "hide_agent_reasoning": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "show_raw_agent_reasoning": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "disable_paste_burst": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "chatgpt_base_url": {
+     "action": "pack",
+     "category": "endpoint"
+    },
+    "cli_auth_credentials_store": {
+     "action": "pack",
+     "category": "environment"
+    },
+    "experimental_use_unified_exec_tool": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "tools": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "web_search": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "default_permissions": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "permissions": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "projects": {
+     "action": "non-transferable",
+     "category": "trust",
+     "reason": "per-project trust level, bound to a path on the source machine",
+     "user_action": "open the project on the target and decide on trust there"
+    },
+    "profile": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "profiles": {
+     "action": "pack",
+     "category": "preferences"
+    },
+    "forced_login_method": {
+     "action": "pack",
+     "category": "permissions"
+    },
+    "forced_chatgpt_workspace_id": {
+     "action": "pack",
+     "category": "permissions"
+    }
+   }
+  }
+ },
+ "places": {
+  "instructions": {
+   "user": {
+    "root": "user",
+    "names": {
+     "root": "AGENTS.md",
+     "override": "AGENTS.override.md"
+    }
+   },
+   "project": {
+    "names": {
+     "root": "AGENTS.md",
+     "config-dir": "AGENTS.md",
+     "nested": "AGENTS.md",
+     "override": "AGENTS.override.md",
+     "nested-override": "AGENTS.override.md"
+    }
+   }
+  },
+  "skill": {
+   "user": {
+    "root": "agents",
+    "dir": "skills"
+   },
+   "project": {
+    "dir": ".agents/skills"
+   }
+  },
+  "agent": {
+   "user": {
+    "root": "user",
+    "dir": "agents",
+    "format": "codex-toml",
+    "extension": ".toml"
+   },
+   "project": {
+    "dir": ".codex/agents",
+    "format": "codex-toml",
+    "extension": ".toml"
+   }
+  }
+ },
+ "convert": {
+  "command": "skill"
+ },
+ "skill_frontmatter": [
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "metadata",
+  "allowed-tools"
+ ],
+ "instruction_max_bytes": 32768,
+ "hook_events": [
+  "PreToolUse",
+  "PermissionRequest",
+  "PostToolUse",
+  "PreCompact",
+  "PostCompact",
+  "UserPromptSubmit",
+  "SubagentStop",
+  "Stop",
+  "PreModelRequest",
+  "PostModelRequest",
+  "Interrupt",
+  "SessionStart",
+  "SubagentStart",
+  "SessionEnd"
+ ],
+ "hook_handlers": [
+  "command",
+  "mcp_tool"
+ ],
+ "manual": {
+  "mcp": "After review, add the table to config.toml yourself, or run: codex mcp add <name> -- <command> (use --url for a remote server)",
+  "hooks": "After review, merge the wanted entries into hooks.json yourself; Codex runs command and mcp_tool handlers only",
+  "permissions": "Approval and sandbox settings are not applied for you; set approval_policy and sandbox_mode yourself",
+  "environment": "Set the variables in your shell or under shell_environment_policy; redacted values must be supplied again",
+  "helper-command": "It names a program that the application runs; re-create the setting by hand after review",
+  "preferences": "Set it again in config.toml if it is still wanted",
+  "plugins": "Reinstall the plugins on the target; the bundle carries the list, not the plugin code",
+  "endpoint": "It redirects model traffic; configure the provider yourself after review",
+  "inline-instructions": "Instruction text from a configuration key; move the wanted parts into AGENTS.md yourself",
+  "rules": "Codex has no rule files of this kind; merge the wanted text into AGENTS.md",
+  "output-style": "No counterpart; merge the wanted text into AGENTS.md",
+  "workflow": "No counterpart; kept for reference",
+  "keybindings": "No counterpart file; see tui.keymap in config.toml",
+  "exec-policy": "Command approval rules; copy the reviewed file into the rules folder of the Codex home yourself",
+  "settings": "Configuration of another application; kept for reference",
+  "other": "Kept as a copy; move it where you need it"
+ },
+ "notices": [
+  "Codex reads at most 32 KiB of instruction files by default (project_doc_max_bytes).",
+  "Codex sessions from the bundle are kept as archived copies; this version does not place them for resume."
+ ],
+ "vendor_importer": "Codex has its own /import for some other harnesses; compare its result with this plan before using both.",
+ "guards": {
+  "user": [
+   {
+    "path": "config.toml"
+   },
+   {
+    "path": "hooks.json"
+   },
+   {
+    "path": "skills",
+    "dir": true
+   },
+   {
+    "path": "agents",
+    "dir": true
+   },
+   {
+    "path": "rules",
+    "dir": true
+   },
+   {
+    "path": "prompts",
+    "dir": true
+   }
+  ],
+  "agents": [
+   {
+    "path": "skills",
+    "dir": true
+   }
+  ],
+  "project": [
+   {
+    "path": ".codex/config.toml"
+   },
+   {
+    "path": ".codex/hooks.json"
+   },
+   {
+    "path": ".agents/skills",
+    "dir": true
+   },
+   {
+    "path": ".codex/agents",
+    "dir": true
+   }
+  ]
+ }
+}
