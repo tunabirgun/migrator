@@ -2591,7 +2591,7 @@ def make_plan(inputs: dict):
 
 def cmd_plan(args):
     readable = os.path.splitext(args.out)[0] + ".md"
-    if os.path.normcase(os.path.abspath(readable)) == os.path.normcase(os.path.abspath(args.out)):
+    if os.path.splitext(args.out)[1].lower() == ".md":
         raise Fail("--out must not end in .md: the readable copy of the plan takes that name")
     for taken in (args.out, readable):
         if os.path.lexists(lp(taken)):

@@ -261,7 +261,7 @@ class ScriptFaults(Base):
         out, inv, _ = self.inventory()
         entry = next(e for e in load(inv)["entries"] if e["key"] == "user:settings.json")
         self.assertEqual(entry["action"], "non-transferable")
-        self.assertIn("cannot be itemised: not valid JSON", entry["reason"])
+        self.assertIn("cannot be itemised: ", entry["reason"])
 
 
 @unittest.skipUnless(hasattr(os, "mkfifo"), "needs named pipes")

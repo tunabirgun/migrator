@@ -64,7 +64,8 @@ def main() -> int:
             sys.exit("%s has carriage returns; the published bytes must use LF line endings" % path.relative_to(ROOT))
         listed[path] = data
     readme = re.sub(r"(--branch v)[0-9][0-9A-Za-z.+-]*", lambda m: m.group(1) + ver, README.read_text(encoding="utf-8"))
-    wanted[README] = stamped(with_table(readme, file_table(ver, listed)), "README.md", ver)
+    # The README is for people, so it carries the file table but no closing line.
+    wanted[README] = (STAMP.sub("", with_table(readme, file_table(ver, listed))).rstrip("\n") + "\n").encode("utf-8")
     stale = [path for path, data in wanted.items() if path.read_bytes() != data]
     for path in stale:
         print("%s: %s" % ("stale" if args.check else "stamped", path.relative_to(ROOT).as_posix()))
